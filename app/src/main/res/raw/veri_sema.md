@@ -28,7 +28,7 @@ Kategori adı ve etiketi **güncel** haline göre yazılır (etiket değişimi g
 - `oturumlar.csv`: `session_id, session_uuid, start, end, duration_seconds, category_id, category, tag, archived, end_reason, start_source, focus_rating, category_snapshot, tag_snapshot, color_index_snapshot, tz_offset_seconds, app_version`
   – `start_source`/`end_reason` = `MANUAL_ENTRY` sonradan elle girilen kayıtlardır (timer ile tutulanlar `CARD`). `category`/`tag` kategorinin güncel hali, `*_snapshot` sütunları oturum anındaki hali. `tag`: `INVESTMENT` / `CONSUMPTION`. `focus_rating` boş olabilir.
 - `olaylar.csv`: `event_uuid, occurred_at, type, category_id, goal_id, payload, tz_offset_seconds, app_version`
-  – `type`: CATEGORY_CREATED/UPDATED/ARCHIVED/RESTORED, GOAL_CREATED/UPDATED/DELETED, SESSION_CANCELLED, SESSION_DISCARDED, SESSION_ADDED_MANUALLY, SESSION_DELETED. `payload` JSON.
+  – `type`: CATEGORY_CREATED/UPDATED/ARCHIVED/RESTORED, GOAL_CREATED/UPDATED/DELETED, SESSION_CANCELLED, SESSION_DISCARDED, SESSION_ADDED_MANUALLY, SESSION_DELETED, DATA_IMPORTED. `payload` JSON.
 - `gunluk_hedef_durumu.csv`: günü bitmiş günlük hedeflerin dondurulmuş durumu (`day, goal_id, scope_key, category_id, tag, goal_type, target_seconds, actual_seconds, achieved, goal_active, frozen_at`)
 - `kategoriler.csv`, `hedefler.csv` – şu anki tanımlar
 - `cihaz.csv` – cihaz kimliği, model, Android ve uygulama sürümü

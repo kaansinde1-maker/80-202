@@ -46,11 +46,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pareto.timetracker.R
+import com.pareto.timetracker.data.db.CategoryEntity
 import com.pareto.timetracker.data.db.HistoryRow
 import com.pareto.timetracker.domain.CategoryPalette
 import com.pareto.timetracker.domain.StartSource
 import com.pareto.timetracker.ui.common.SingleDatePickerDialog
 import com.pareto.timetracker.ui.common.durationText
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -72,8 +74,7 @@ fun HistoryScreen(
     val today by viewModel.today.collectAsStateWithLifecycle()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val total by viewModel.dayTotalMs.collectAsStateWithLifecycle()
-    val form by viewModel.form.collectAsStateWithLifecycle()
-    val derived by viewModel.formDerived.collectAsStateWithLifecycle()
+    val formOpen by viewModel.formOpen.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
 
     var showDayPicker by remember { mutableStateOf(false) }
@@ -163,19 +164,8 @@ fun HistoryScreen(
         }
     }
 
-    form?.let { input ->
-        EntryFormPanel(
-            input = input,
-            derived = derived,
-            today = today,
-            categories = categories,
-            onCategory = viewModel::onFormCategory,
-            onDay = viewModel::onFormDay,
-            onStart = viewModel::onStartDigits,
-            onEnd = viewModel::onEndDigits,
-            onSave = viewModel::saveForm,
-            onDismiss = viewModel::dismissForm,
-        )
+    if (formOpen) {
+        EntryFormHost(viewModel = viewModel, today = today, categories = categories)
     }
 
     if (showDayPicker) {
@@ -273,4 +263,26 @@ private fun HistoryRowCard(
             }
         }
     }
+}
+
+/** Form girdisi kendi kapsamında okunur: her tuş vuruşunda sadece form yeniden çizilir, liste değil. */
+@Composable
+private fun EntryFormHost(
+    viewModel: HistoryViewModel,
+    today: LocalDate,
+    categories: List<CategoryEntity>,
+) {
+    val input by viewModel.form.collectAsStateWithLifecycle()
+    val current = input ?: return
+    EntryFormPanel(
+        input = current,
+        today = today,
+        categories = categories,
+        onCategory = viewModel::onFormCategory,
+        onDay = viewModel::onFormDay,
+        onStart = viewModel::onStartDigits,
+        onEnd = viewModel::onEndDigits,
+        onSave = viewModel::saveForm,
+        onDismiss = viewModel::dismissForm,
+    )
 }

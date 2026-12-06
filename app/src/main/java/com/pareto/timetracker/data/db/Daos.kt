@@ -83,9 +83,12 @@ interface SessionDao {
     @Query(HISTORY_ROWS_QUERY)
     fun observeInRange(from: Long, to: Long): Flow<List<HistoryRow>>
 
-    /** [observeInRange] ile aynı sorgu, tek seferlik (çakışma kontrolü). */
-    @Query(HISTORY_ROWS_QUERY)
-    suspend fun getInRange(from: Long, to: Long): List<HistoryRow>
+    /** İçe aktarmada tekrar kontrolü için mevcut oturum kimlikleri. */
+    @Query("SELECT uuid FROM sessions")
+    suspend fun getAllUuids(): List<String>
+
+    @Query("SELECT category_id AS categoryId, started_at AS startedAt, ended_at AS endedAt FROM sessions")
+    suspend fun getAllKeys(): List<SessionKey>
 
     /** Bir kategoride en son girilen oturum (kaynağa göre). */
     @Query("SELECT * FROM sessions WHERE category_id = :categoryId AND start_source = :source ORDER BY id DESC LIMIT 1")
@@ -95,6 +98,13 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE start_source = :source ORDER BY id DESC LIMIT 1")
     suspend fun lastBySource(source: StartSource): SessionEntity?
 }
+
+/** Bir oturumu (kategori + zaman aralığı) tanımlar; uuid'si olmayan eski dışa aktarmalarda tekrar kontrolü için. */
+data class SessionKey(
+    val categoryId: Long,
+    val startedAt: Long,
+    val endedAt: Long,
+)
 
 /** Geçmiş listesindeki bir oturum (kategorinin GÜNCEL ad/etiketi/rengiyle). */
 data class HistoryRow(

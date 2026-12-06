@@ -7,6 +7,8 @@ import com.pareto.timetracker.data.obsidian.ObsidianExporter
 import com.pareto.timetracker.data.obsidian.ObsidianSettings
 import com.pareto.timetracker.data.obsidian.ObsidianSyncResult
 import com.pareto.timetracker.data.repo.ExportRepository
+import com.pareto.timetracker.data.repo.ImportRepository
+import com.pareto.timetracker.data.repo.ImportResult
 import com.pareto.timetracker.data.repo.StatsRepository
 import com.pareto.timetracker.domain.FilterState
 import com.pareto.timetracker.domain.Period
@@ -42,6 +44,7 @@ class ChartsViewModel @Inject constructor(
     private val exportRepository: ExportRepository,
     private val obsidianExporter: ObsidianExporter,
     private val obsidianSettings: ObsidianSettings,
+    private val importRepository: ImportRepository,
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow(FilterState())
@@ -105,6 +108,15 @@ class ChartsViewModel @Inject constructor(
     fun nextPeriod() = _filter.update { it.copy(offset = (it.offset + 1).coerceAtMost(0)) }
 
     fun exportFileName(): String = exportRepository.suggestedFileName()
+
+    private val _importResults = MutableSharedFlow<ImportResult>(extraBufferCapacity = 1)
+
+    /** İçe aktarma sonucu (arayüzde mesaj göstermek için). */
+    val importResults: SharedFlow<ImportResult> = _importResults.asSharedFlow()
+
+    fun importData(uri: Uri) {
+        viewModelScope.launch { _importResults.emit(importRepository.importFrom(uri)) }
+    }
 
     fun export(uri: Uri) {
         viewModelScope.launch { _exportResult.emit(exportRepository.writeTo(uri)) }

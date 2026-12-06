@@ -15,9 +15,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -27,7 +26,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
-/** Kayıt formunun girdileri. Metin alanları bunu (eşzamanlı) okur; yazım gecikmesi olmasın diye türetilmiş durum ayrıdır. */
+/** Kayıt formunun girdileri. Hiçbir kontrol veritabanına gitmez; yazarken gecikme olmaz. */
 data class EntryFormInput(
     val categoryId: Long?,
     val day: LocalDate,
@@ -35,12 +34,6 @@ data class EntryFormInput(
     val endDigits: String = "",
     /** Saatler kullanıcı tarafından değiştirildi mi (kategori değişince ön doldurma ezmesin). */
     val timesTouched: Boolean = false,
-)
-
-data class EntryFormDerived(
-    val resolution: ManualEntry.Resolution,
-    /** Girilen aralıkla çakışan kayıtlar: uyarı için gösterilir, kaydı engellemez. */
-    val overlaps: List<HistoryRow>,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -98,26 +91,11 @@ class HistoryViewModel @Inject constructor(
     val form: StateFlow<EntryFormInput?> = _form.asStateFlow()
     private var saving = false
 
-    val formDerived: StateFlow<EntryFormDerived?> = _form
-        .flatMapLatest { input ->
-            if (input == null) {
-                flowOf<EntryFormDerived?>(null)
-            } else {
-                flow<EntryFormDerived?> {
-                    val resolution = ManualEntry.resolve(
-                        input.day, input.startDigits, input.endDigits,
-                        ZoneId.systemDefault(), System.currentTimeMillis(),
-                    )
-                    val overlaps = if (resolution is ManualEntry.Resolution.Valid) {
-                        sessionRepository.findOverlaps(resolution.startMs, resolution.endMs)
-                    } else {
-                        emptyList()
-                    }
-                    emit(EntryFormDerived(resolution, overlaps))
-                }
-            }
-        }
-        .stateIn<EntryFormDerived?>(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** Sadece "form açık mı" bilgisi: ekranın geri kalanı her tuş vuruşunda yeniden çizilmesin. */
+    val formOpen: StateFlow<Boolean> = _form
+        .map { it != null }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun openForm() {
         val categoryId = categories.value.firstOrNull()?.id
@@ -175,10 +153,7 @@ class HistoryViewModel @Inject constructor(
     fun saveForm() {
         val input = _form.value ?: return
         val categoryId = input.categoryId ?: return
-        val resolution = ManualEntry.resolve(
-            input.day, input.startDigits, input.endDigits,
-            ZoneId.systemDefault(), System.currentTimeMillis(),
-        )
+        val resolution = ManualEntry.resolve(input.day, input.startDigits, input.endDigits, ZoneId.systemDefault())
         val valid = resolution as? ManualEntry.Resolution.Valid ?: return
         if (saving) return
         saving = true

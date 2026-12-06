@@ -14,8 +14,21 @@ android {
         applicationId = "com.pareto.timetracker"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI'da her derleme artan bir sürüm kodu alır (GitHub Actions çalışma numarası); yerelde 1.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionName = "0.1.$versionCode"
+    }
+
+    // SABİT imza anahtarı: GitHub her çalışmada yeni bir "debug" anahtarı üretir ve her derleme farklı imzalanır;
+    // Android farklı imzalı APK'yı mevcut uygulamanın üstüne kurmaz (silmek = veri kaybı). Repoya konan bu anahtar
+    // sayesinde her sürüm bir öncekinin üstüne, verileri koruyarak kurulur. Kişisel kullanım içindir (repoyu gizli tut).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

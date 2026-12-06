@@ -49,12 +49,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pareto.timetracker.R
 import com.pareto.timetracker.data.obsidian.ObsidianSyncResult
+import com.pareto.timetracker.data.repo.ImportResult
 import com.pareto.timetracker.domain.CategoryPalette
 import com.pareto.timetracker.domain.Tag
 import com.pareto.timetracker.domain.TimeFilter
@@ -86,6 +88,24 @@ fun ChartsScreen(viewModel: ChartsViewModel = hiltViewModel()) {
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri -> uri?.let(viewModel::export) }
+
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.importResults.collect { result ->
+            snackbarHostState.showSnackbar(
+                when (result) {
+                    is ImportResult.Success ->
+                        context.getString(R.string.import_done, result.imported, result.duplicates, result.invalid)
+                    ImportResult.Unrecognized -> context.getString(R.string.import_unrecognized)
+                    ImportResult.Failed -> context.getString(R.string.import_failed)
+                },
+            )
+        }
+    }
+    // Dosya türü süzgeci yok: bazı telefonlar CSV'yi farklı MIME türüyle bildirir.
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(viewModel::importData) }
 
     val obsidianConfigured by viewModel.obsidianConfigured.collectAsStateWithLifecycle()
     val obsidianDone = stringResource(R.string.obsidian_done)
@@ -121,6 +141,13 @@ fun ChartsScreen(viewModel: ChartsViewModel = hiltViewModel()) {
                                 onClick = {
                                     menuOpen = false
                                     exportLauncher.launch(viewModel.exportFileName())
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.charts_import)) },
+                                onClick = {
+                                    menuOpen = false
+                                    importLauncher.launch(arrayOf("*/*"))
                                 },
                             )
                             DropdownMenuItem(

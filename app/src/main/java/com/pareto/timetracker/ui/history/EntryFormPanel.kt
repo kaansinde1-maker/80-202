@@ -49,13 +49,12 @@ private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm
 
 /**
  * Geriye dönük kayıt formu: kategori, gün (Bugün / Dün / başka gün), başlangıç ve bitiş saati (rakamlarla, örn. 0800).
- * Bitiş başlangıçtan önceyse ertesi güne sarkar; gelecek saat girilemez; çakışma uyarı verir ama kaydı engellemez.
+ * Tek kontrol: saat 4 haneli ve geçerli olmalı. Bitiş başlangıçtan önceyse (veya aynıysa) ertesi güne sarkar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryFormPanel(
     input: EntryFormInput,
-    derived: EntryFormDerived?,
     today: LocalDate,
     categories: List<CategoryEntity>,
     onCategory: (Long) -> Unit,
@@ -66,7 +65,9 @@ fun EntryFormPanel(
     onDismiss: () -> Unit,
 ) {
     var showDayPicker by remember { mutableStateOf(false) }
-    val resolution = derived?.resolution
+    val resolution = remember(input.day, input.startDigits, input.endDigits) {
+        ManualEntry.resolve(input.day, input.startDigits, input.endDigits, ZoneId.systemDefault())
+    }
     val valid = resolution as? ManualEntry.Resolution.Valid
 
     BottomPanel(onDismiss = onDismiss) {
@@ -141,14 +142,14 @@ fun EntryFormPanel(
                         value = input.startDigits,
                         onValueChange = onStart,
                         labelRes = R.string.entry_start_label,
-                        isError = input.startDigits.isNotEmpty() && ManualEntry.parseTime(input.startDigits) == null,
+                        isError = ManualEntry.isInvalid(input.startDigits),
                         modifier = Modifier.weight(1f),
                     )
                     TimeField(
                         value = input.endDigits,
                         onValueChange = onEnd,
                         labelRes = R.string.entry_end_label,
-                        isError = input.endDigits.isNotEmpty() && ManualEntry.parseTime(input.endDigits) == null,
+                        isError = ManualEntry.isInvalid(input.endDigits),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -167,31 +168,8 @@ fun EntryFormPanel(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    resolution == ManualEntry.Resolution.Future -> ErrorText(R.string.entry_error_future)
-                    resolution == ManualEntry.Resolution.InvalidTime &&
-                        input.startDigits.isNotEmpty() && input.endDigits.isNotEmpty() ->
-                        ErrorText(R.string.entry_error_time)
+                    resolution == ManualEntry.Resolution.InvalidTime -> ErrorText(R.string.entry_error_time)
                     else -> Unit
-                }
-            }
-
-            val overlaps = derived?.overlaps.orEmpty()
-            if (valid != null && overlaps.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.entry_overlap_title, overlaps.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    val zone = ZoneId.systemDefault()
-                    overlaps.take(MAX_OVERLAPS_SHOWN).forEach { row ->
-                        Text(
-                            text = "${row.categoryName} · " +
-                                HistoryFormat.range(row.startedAt, row.endedAt, input.day, zone),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
 
@@ -216,8 +194,6 @@ fun EntryFormPanel(
         )
     }
 }
-
-private const val MAX_OVERLAPS_SHOWN = 3
 
 @Composable
 private fun Labeled(labelRes: Int, content: @Composable () -> Unit) {

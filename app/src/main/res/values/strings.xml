@@ -146,7 +146,10 @@
     <string name="entry_time_hint">0800</string>
     <string name="entry_preview">%1$s – %2$s · %3$s</string>
     <string name="entry_preview_next_day">%1$s – %2$s (ertesi gün) · %3$s</string>
-    <string name="entry_error_future">Gelecek bir saat girilemez.</string>
-    <string name="entry_error_time">Geçersiz saat (örn. 0800 veya 2000).</string>
-    <string name="entry_overlap_title">Bu aralıkta başka kayıt var (%1$d). Yine de kaydedebilirsin.</string>
+    <string name="entry_error_time">Saat 4 haneli ve geçerli olmalı (örn. 0800, 2000).</string>
+
+    <string name="charts_import">Verileri içe aktar</string>
+    <string name="import_done">%1$d kayıt içe aktarıldı (zaten vardı: %2$d, okunamadı: %3$d)</string>
+    <string name="import_unrecognized">Dosya tanınmadı. Uygulamanın dışa aktardığı CSV dosyasını seç.</string>
+    <string name="import_failed">İçe aktarma başarısız oldu</string>
 </resources>

@@ -39,10 +39,6 @@ class SessionRepository @Inject constructor(
     fun observeInRange(fromMs: Long, toMs: Long): Flow<List<HistoryRow>> =
         sessionDao.observeInRange(fromMs, toMs)
 
-    /** [fromMs, toMs) ile çakışan kayıtlar (uyarı için; kaydı engellemez). */
-    suspend fun findOverlaps(fromMs: Long, toMs: Long): List<HistoryRow> =
-        sessionDao.getInRange(fromMs, toMs)
-
     /** Form ön doldurma: bu kategoride en son elle girilen kayıt; yoksa herhangi bir kategorideki en sonuncusu. */
     suspend fun lastManual(categoryId: Long): SessionEntity? =
         sessionDao.lastByCategoryAndSource(categoryId, StartSource.MANUAL_ENTRY)
