@@ -41,6 +41,7 @@ Odak puanı yalnızca uygulama içinden durdurulan ve en az 5 dakika süren otur
 | SESSION_CANCELLED | `{started_at, ended_at, duration_ms}` (kullanıcı çalışan süreyi "Süreyi sil" ile sildi) |
 | SESSION_DISCARDED | `{started_at, ended_at, duration_ms, end_reason}` (10 sn altı) |
 | SESSION_ADDED_MANUALLY | `{session_uuid, started_at, ended_at}` (Geçmiş ekranından elle eklendi) |
+| DATA_IMPORTED | `{imported, duplicates, invalid, categories_created}` (CSV içe aktarma) |
 | SESSION_DELETED | `{session_uuid, started_at, ended_at, start_source, end_reason, focus_rating}` (Geçmiş ekranından silindi) |
 
 `goal_id` bilerek yabancı anahtar değildir: hedef silinse de olayı kalır.
@@ -74,3 +75,12 @@ Veri değişince (5 sn bekleyerek) ve uygulama açılırken otomatik, ayrıca me
 dosyalar yeniden yazılmaz (SHA-256 karşılaştırması); "Obsidian’ı baştan yaz" hepsini zorla yeniden yazar.
 
 Grafik ekranındaki "Verileri dışa aktar" aynı `oturumlar.csv` biçimini (PoolCsv.sessions) tek dosya olarak yazar.
+
+## Yedekleme ve geri yükleme
+Grafik ekranı ⋮ menüsü: **Verileri dışa aktar** (tüm oturumlar, tek CSV) ve **Verileri içe aktar**.
+- İçe aktarma birleştirir: mevcut veri silinmez, aynı oturum (uuid veya kategori+zaman aralığı) tekrar eklenmez;
+  aynı dosyayı birden çok kez içe aktarmak güvenlidir.
+- Dosyada olup uygulamada olmayan kategoriler, dosyadaki ad/etiket/renk/arşiv bilgisiyle oluşturulur.
+- Geri yüklenenler: oturumlar (uuid, süre, bitiş nedeni, kaynak, odak puanı dahil) ve oturumlardan türeyen kategoriler.
+- Geri yüklenmeyenler: hedefler, oturumu olmayan kategoriler, olay günlüğü. Hedefleri yeniden oluşturman gerekir.
+- Eski dışa aktarma biçimi (etiketler "Yatırım/Tüketim") de okunur.
